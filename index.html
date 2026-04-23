@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1600">
+<title>정책서 생성 Harness — Engineering Report</title>
+<style>
+  :root {
+    --blue-dark: #0052cc;
+    --blue-mid: #0065ff;
+    --blue-light: #e8f0fe;
+    --green-dark: #006644;
+    --green-mid: #00875a;
+    --green-light: #e3fcef;
+    --orange: #ff991f;
+    --orange-dark: #974f0c;
+    --orange-light: #fff8e6;
+    --purple: #5243aa;
+    --purple-light: #f0ebff;
+    --red: #c0392b;
+    --red-light: #fff1f0;
+    --text-dark: #172b4d;
+    --text-mid: #344563;
+    --text-light: #6b778c;
+    --gray-border: #dfe1e6;
+    --gray-bg: #f4f5f7;
+    --bg-page: #eef1f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg-page);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", Helvetica, Arial, sans-serif;
+    color: var(--text-dark);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    display: flex;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  /* ── 고정 시트 1600×1000 ── */
+  .report-sheet {
+    width: 1600px;
+    height: 1000px;
+    background: white;
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(23,43,77,0.12), 0 2px 8px rgba(23,43,77,0.06);
+    overflow: hidden;
+    position: relative;
+    display: grid;
+    grid-template-rows: 150px 516px 1fr;
+  }
+
+  /* ── ① 헤더 + KPI ── */
+  .sheet-header {
+    position: relative;
+    background: linear-gradient(120deg, #0747a6 0%, #0052cc 45%, #0065ff 100%);
+    color: white;
+    padding: 18px 40px 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 680px) 1fr;
+    gap: 36px;
+    align-items: center;
+    overflow: hidden;
+  }
+  .sheet-header::before {
+    content: "";
+    position: absolute;
+    top: -80px; right: -60px;
+    width: 340px; height: 340px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 70%);
+    pointer-events: none;
+  }
+  .sheet-header::after {
+    content: "";
+    position: absolute;
+    bottom: -100px; left: 20%;
+    width: 280px; height: 280px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 70%);
+    pointer-events: none;
+  }
+  .header-text { position: relative; z-index: 1; }
+  .header-text .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.28);
+    border-radius: 10px;
+    padding: 2px 10px;
+    font-size: 10.5px;
+    margin-bottom: 6px;
+    letter-spacing: 0.6px;
+    font-weight: 600;
+  }
+  .header-text h1 {
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 3px;
+    letter-spacing: -0.3px;
+    line-height: 1.2;
+  }
+  .header-text .subtitle {
+    font-size: 14px;
+    opacity: 0.92;
+    margin-bottom: 6px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .header-text .tagline {
+    font-size: 12px;
+    opacity: 0.78;
+    line-height: 1.4;
+  }
+  .header-text .tagline .dot {
+    display: inline-block;
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.7);
+    margin: 0 7px;
+    transform: translateY(-3px);
+  }
+
+  /* KPI Strip (헤더 우측) */
+  .kpi-strip {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .kpi-tile {
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 9px;
+    padding: 10px 12px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .kpi-tile .kpi-label {
+    font-size: 10px;
+    font-weight: 600;
+    opacity: 0.75;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .kpi-tile .kpi-value {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    line-height: 1.1;
+    margin-bottom: 3px;
+  }
+  .kpi-tile .kpi-value .unit { font-size: 12px; opacity: 0.8; font-weight: 500; margin-left: 2px; }
+  .kpi-tile .kpi-hint {
+    font-size: 10px;
+    opacity: 0.78;
+    line-height: 1.35;
+  }
+
+  /* ── ② Harness Canvas ── */
+  .canvas-section {
+    position: relative;
+    padding: 18px 40px 10px;
+    border-bottom: 1px solid var(--gray-border);
+  }
+  .canvas-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 30px;
+  }
+  .sec-num {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--blue-dark);
+    background: var(--blue-light);
+    padding: 3px 10px;
+    border-radius: 5px;
+  }
+  .canvas-head h2 {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-dark);
+  }
+  .canvas-head .sub {
+    font-size: 12.5px;
+    color: var(--text-light);
+  }
+  .legend-inline {
+    margin-left: auto;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-size: 11px;
+    color: var(--text-mid);
+  }
+  .legend-inline .lg {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .legend-inline .sw {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 3px;
+  }
+  .legend-inline .sw.input   { background: var(--text-light); }
+  .legend-inline .sw.main    { background: var(--blue-dark); }
+  .legend-inline .sw.skill   { background: var(--orange); }
+  .legend-inline .sw.subagent{ background: var(--green-dark); }
+  .legend-inline .sw.script  { background: var(--purple); }
+  .legend-inline .sw.output  { background: var(--text-dark); }
+
+  /* 캔버스 영역 */
+  .harness-canvas {
+    position: relative;
+    width: 1520px;
+    height: 460px;
+    margin: 0 auto;
+  }
+
+  /* 커넥터 SVG */
+  .connectors {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    overflow: visible;
+  }
+
+  /* 노드 공통 */
+  .node {
+    position: absolute;
+    width: 170px;
+    height: 108px;
+    background: white;
+    border: 1px solid var(--gray-border);
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(23,43,77,0.07);
+    overflow: hidden;
+    z-index: 2;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .node:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(23,43,77,0.14); }
+  .node .node-bar {
+    height: 4px;
+    width: 100%;
+  }
+  .node .node-inner {
+    padding: 8px 10px 9px;
+    height: calc(100% - 4px);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    position: relative;
+  }
+  .node .node-type {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    opacity: 0.8;
+    margin-bottom: 1px;
+  }
+  .node .node-icon {
+    position: absolute;
+    top: 7px;
+    right: 9px;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.75;
+  }
+  .node .node-icon svg { width: 18px; height: 18px; }
+  .node .node-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-dark);
+    line-height: 1.25;
+    padding-right: 22px;
+    margin-top: 1px;
+  }
+  .node .node-metaphor {
+    font-size: 11.5px;
+    color: var(--text-mid);
+    line-height: 1.35;
+    flex: 1;
+  }
+  .node .node-badges {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-top: auto;
+  }
+  .node .node-badges .bg {
+    font-size: 9.5px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    background: var(--gray-bg);
+    color: var(--text-mid);
+    border: 1px solid var(--gray-border);
+  }
+  .node .node-badges .bg.hot {
+    background: #fff6e5;
+    color: var(--orange-dark);
+    border-color: #ffe2b3;
+  }
+  .node .node-badges .bg.cool {
+    background: var(--green-light);
+    color: var(--green-dark);
+    border-color: #b8e9cf;
+  }
+
+  /* 노드 유형별 색상 */
+  .node.t-input   { border-color: #d8dde5; }
+  .node.t-input   .node-bar { background: var(--text-light); }
+  .node.t-input   .node-type { color: var(--text-light); }
+  .node.t-input   .node-icon { color: var(--text-light); }
+
+  .node.t-main    .node-bar { background: var(--blue-dark); }
+  .node.t-main    .node-type { color: var(--blue-dark); }
+  .node.t-main    .node-icon { color: var(--blue-dark); opacity: 0.9; }
+  .node.t-main    { border-color: #cfdcf4; background: linear-gradient(180deg, #ffffff 0%, #f6faff 100%); }
+
+  .node.t-skill   .node-bar { background: var(--orange); }
+  .node.t-skill   .node-type { color: var(--orange-dark); }
+  .node.t-skill   .node-icon { color: var(--orange-dark); }
+
+  .node.t-sub     .node-bar { background: var(--green-dark); }
+  .node.t-sub     .node-type { color: var(--green-dark); }
+  .node.t-sub     .node-icon { color: var(--green-dark); }
+  .node.t-sub     { background: linear-gradient(180deg, #ffffff 0%, #f4fbf7 100%); }
+  .node.t-sub.inspector { border-color: #b8e9cf; box-shadow: 0 2px 10px rgba(0,102,68,0.14); }
+
+  .node.t-script  .node-bar { background: var(--purple); }
+  .node.t-script  .node-type { color: var(--purple); }
+  .node.t-script  .node-icon { color: var(--purple); }
+
+  .node.t-output  .node-bar { background: var(--text-dark); }
+  .node.t-output  .node-type { color: var(--text-dark); }
+  .node.t-output  .node-icon { color: var(--text-dark); }
+  .node.t-output  { background: linear-gradient(180deg, #ffffff 0%, #eef1f6 100%); border-color: #c8cfd9; }
+
+  /* 포트 (입/출력 도트) */
+  .node .port {
+    position: absolute;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: white;
+    border: 1.5px solid var(--text-light);
+    transform: translateY(-50%);
+    z-index: 3;
+  }
+  .node .port.in  { left: -5px; }
+  .node .port.out { right: -5px; }
+
+  /* Writer 그룹 (3개 병렬 Writer 감싸는 단일 컨테이너) */
+  .writer-group {
+    position: absolute;
+    left: 665px;
+    top: -18px;
+    width: 200px;
+    height: 430px;
+    background: rgba(0, 102, 68, 0.04);
+    border: 1.5px dashed var(--green-dark);
+    border-radius: 14px;
+    z-index: 0;
+  }
+  .writer-group .group-label {
+    position: absolute;
+    top: -10px;
+    left: 14px;
+    background: white;
+    padding: 2px 10px;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--green-dark);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    border: 1px solid var(--green-dark);
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .writer-group .group-sublabel {
+    position: absolute;
+    bottom: -10px;
+    right: 14px;
+    background: white;
+    padding: 2px 9px;
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--green-dark);
+    border: 1px solid rgba(0,102,68,0.4);
+    border-radius: 8px;
+  }
+
+  /* Main Agent 확장형 (내부 파이프라인 포함) */
+  .node.t-main.expanded { width: 360px; height: 120px; }
+  .node.t-main.expanded .node-inner {
+    padding: 8px 12px 9px;
+    display: flex;
+    flex-direction: row;
+    gap: 12px;
+  }
+  .node.t-main.expanded .main-left {
+    width: 152px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    position: relative;
+  }
+  .node.t-main.expanded .main-right {
+    flex: 1;
+    min-width: 0;
+    border-left: 1px dashed var(--gray-border);
+    padding-left: 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .node.t-main.expanded .node-icon {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: auto;
+  }
+  .main-right .pipeline-title {
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: var(--blue-dark);
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  .main-right .step-row {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    font-size: 10.5px;
+    line-height: 1.25;
+  }
+  .main-right .step-row .step-no {
+    font-size: 8.5px;
+    font-weight: 700;
+    background: var(--blue-light);
+    color: var(--blue-dark);
+    padding: 1px 4px;
+    border-radius: 3px;
+    min-width: 20px;
+    text-align: center;
+    letter-spacing: 0.3px;
+  }
+  .main-right .step-row .step-name {
+    color: var(--text-dark);
+    font-weight: 600;
+    font-size: 10.5px;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .main-right .step-sep {
+    font-size: 10px;
+    color: var(--text-light);
+    margin: 0 0 0 60px;
+    line-height: 1;
+  }
+
+  /* 독립 세션 벽 */
+  .session-wall {
+    position: absolute;
+    left: 1089px;
+    top: -6px;
+    width: 24px;
+    height: 414px;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .session-wall .wall-line {
+    position: absolute;
+    left: 11px;
+    top: 0; bottom: 0;
+    width: 0;
+    border-left: 2px dashed var(--green-dark);
+    opacity: 0.55;
+  }
+  .session-wall .lock-badge {
+    position: absolute;
+    left: 50%;
+    top: 20px;
+    transform: translateX(-50%);
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: white;
+    border: 2px solid var(--green-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--green-dark);
+    box-shadow: 0 2px 6px rgba(0,102,68,0.2);
+  }
+  .session-wall .lock-badge svg { width: 14px; height: 14px; }
+  .session-wall .wall-label {
+    position: absolute;
+    left: 50%;
+    top: 344px;
+    transform: translateX(-50%);
+    width: 160px;
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--green-dark);
+    line-height: 1.3;
+    background: rgba(255,255,255,0.96);
+    padding: 5px 7px;
+    border-radius: 5px;
+    border: 1px solid rgba(0, 102, 68, 0.25);
+    box-shadow: 0 1px 4px rgba(0,102,68,0.08);
+  }
+  .session-wall .wall-label .sub {
+    display: block;
+    font-size: 9.5px;
+    font-weight: 500;
+    color: var(--text-mid);
+    margin-top: 2px;
+    letter-spacing: 0;
+  }
+
+  /* 재작업 루프 어노테이션 (①② + 카운트) */
+  .repair-annot {
+    position: absolute;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--red);
+    background: white;
+    border: 1px solid #f5c6bf;
+    padding: 3px 10px 3px 6px;
+    border-radius: 14px;
+    z-index: 5;
+    box-shadow: 0 1px 4px rgba(192,57,43,0.18);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .repair-annot .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--red);
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .repair-annot.r1 { left: 720px; top: 420px; }
+  .repair-annot.r2 { left: 460px; top: 48px; }
+  .repair-count {
+    position: absolute;
+    left: 775px;
+    top: 446px;
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--red);
+    background: white;
+    border: 1px dashed #f5c6bf;
+    padding: 2px 8px;
+    border-radius: 3px;
+    z-index: 5;
+    letter-spacing: 0.3px;
+  }
+
+  /* ── ③ 하단: 5대 설계 + Before/After ── */
+  .bottom-section {
+    padding: 12px 40px 16px;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+    align-items: stretch;
+    overflow: hidden;
+  }
+  .decisions-block { display: flex; flex-direction: column; min-height: 0; }
+  .decisions-head {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 8px;
+  }
+  .decisions-head h2 {
+    font-size: 15px; font-weight: 700; color: var(--text-dark);
+  }
+  .decisions-head .sub {
+    font-size: 11.5px; color: var(--text-light);
+  }
+  .decisions-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    flex: 1;
+  }
+  .decision-card {
+    background: white;
+    border: 1px solid var(--gray-border);
+    border-radius: 9px;
+    padding: 9px 11px 10px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .decision-card .ver-pill {
+    display: inline-block;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+    width: fit-content;
+  }
+  .decision-card.d1 .ver-pill { background: var(--blue-light); color: var(--blue-dark); }
+  .decision-card.d2 .ver-pill { background: var(--green-light); color: var(--green-dark); }
+  .decision-card.d3 .ver-pill { background: var(--orange-light); color: var(--orange-dark); }
+  .decision-card.d4 .ver-pill { background: var(--purple-light); color: var(--purple); }
+  .decision-card.d5 .ver-pill { background: #fff1f0; color: var(--red); }
+  .decision-card.d1 { border-top: 3px solid var(--blue-dark); }
+  .decision-card.d2 { border-top: 3px solid var(--green-dark); }
+  .decision-card.d3 { border-top: 3px solid var(--orange); }
+  .decision-card.d4 { border-top: 3px solid var(--purple); }
+  .decision-card.d5 { border-top: 3px solid var(--red); }
+
+  .decision-card h3 {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-dark);
+    line-height: 1.25;
+    margin-bottom: 5px;
+  }
+  .decision-card .row {
+    font-size: 10.5px;
+    color: var(--text-mid);
+    line-height: 1.45;
+    margin-bottom: 3px;
+  }
+  .decision-card .row .rk {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin-right: 3px;
+  }
+  .decision-card .metric {
+    margin-top: auto;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-dark);
+    background: var(--gray-bg);
+    padding: 4px 7px;
+    border-radius: 5px;
+    border-left: 3px solid;
+    line-height: 1.3;
+  }
+  .decision-card.d1 .metric { border-left-color: var(--blue-dark); }
+  .decision-card.d2 .metric { border-left-color: var(--green-dark); }
+  .decision-card.d3 .metric { border-left-color: var(--orange); }
+  .decision-card.d4 .metric { border-left-color: var(--purple); }
+  .decision-card.d5 .metric { border-left-color: var(--red); }
+
+  /* Before/After 블록 */
+  .ba-block { display: flex; flex-direction: column; min-height: 0; }
+  .ba-head {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 8px;
+  }
+  .ba-head h2 {
+    font-size: 15px; font-weight: 700; color: var(--text-dark);
+  }
+  .ba-card {
+    flex: 1;
+    background: white;
+    border: 1px solid var(--gray-border);
+    border-radius: 9px;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1fr 18px 1fr;
+    grid-template-rows: auto repeat(4, 1fr);
+    gap: 6px 6px;
+    align-items: stretch;
+    min-height: 0;
+  }
+  .ba-title {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .ba-title.before { color: var(--text-light); }
+  .ba-title.after { color: var(--green-dark); }
+  .ba-cell {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    font-size: 10.5px;
+    color: var(--text-mid);
+    line-height: 1.3;
+    min-height: 0;
+  }
+  .ba-cell .v {
+    font-weight: 700;
+    flex-shrink: 0;
+    min-width: 52px;
+    font-size: 10.5px;
+    color: var(--text-dark);
+  }
+  .ba-cell.after .v { color: var(--green-dark); }
+  .ba-side {
+    padding: 2px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-height: 0;
+  }
+  .ba-side .ba-title {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .ba-side.before .ba-title { color: var(--text-light); }
+  .ba-side.after  .ba-title { color: var(--green-dark); }
+  .ba-side .ba-item {
+    font-size: 10.5px;
+    color: var(--text-mid);
+    display: flex;
+    gap: 5px;
+    line-height: 1.3;
+  }
+  .ba-side .ba-item .v {
+    font-weight: 700;
+    color: var(--text-dark);
+    flex-shrink: 0;
+    min-width: 48px;
+    font-size: 10.5px;
+  }
+  .ba-side.after .ba-item .v { color: var(--green-dark); }
+  .ba-arrow {
+    align-self: center;
+    justify-self: center;
+    color: var(--green-dark);
+    font-weight: 700;
+    font-size: 16px;
+    text-align: center;
+  }
+  .ba-foot {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--gray-border);
+    display: flex;
+    gap: 3px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .ba-foot .fl {
+    font-size: 9.5px;
+    color: var(--text-light);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-right: 3px;
+  }
+  .ver-chip {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: var(--gray-bg);
+    color: var(--text-mid);
+    border: 1px solid var(--gray-border);
+  }
+  .ver-chip.hi { background: var(--blue-light); color: var(--blue-dark); border-color: #cfe0f7; }
+
+  /* 동작 줄이기 */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="report-sheet">
+
+<!-- ============ ① 헤더 + KPI ============ -->
+<header class="sheet-header">
+  <div class="header-text">
+    <span class="badge">Harness Engineering Report · 2026-04-23</span>
+    <h1>정책서 생성 Harness</h1>
+    <div class="subtitle">Claude Code 위에 구축한 문서 자동화 시스템</div>
+    <div class="tagline">병렬 에이전트<span class="dot"></span>독립 검증<span class="dot"></span>토큰 절감 설계<span class="dot"></span>시스템 v2.1</div>
+  </div>
+  <div class="kpi-strip">
+    <div class="kpi-tile">
+      <div class="kpi-label">토큰 절감</div>
+      <div class="kpi-value">~30<span class="unit">%</span></div>
+      <div class="kpi-hint">v2.1 Edit 중복 제거<br>(v1.0 대비)</div>
+    </div>
+    <div class="kpi-tile">
+      <div class="kpi-label">동시 실행</div>
+      <div class="kpi-value">3<span class="unit">× 병렬</span></div>
+      <div class="kpi-hint">W=3 상한<br>burst 180k/분 안전</div>
+    </div>
+    <div class="kpi-tile">
+      <div class="kpi-label">자동 검증</div>
+      <div class="kpi-value">8<span class="unit">기준</span></div>
+      <div class="kpi-hint">C1~C8<br>독립 세션 Inspector</div>
+    </div>
+    <div class="kpi-tile">
+      <div class="kpi-label">재작업 루프</div>
+      <div class="kpi-value">≤2<span class="unit">회</span></div>
+      <div class="kpi-hint">FAIL 지점만 repair<br>PASS 섹션 회귀 방지</div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ ② Harness Canvas ============ -->
+<section class="canvas-section">
+  <div class="canvas-head">
+    <span class="sec-num">01 · ARCHITECTURE</span>
+    <h2>Harness 아키텍처 — 노드로 보는 작동 원리</h2>
+    <span class="sub">Input → Orchestrator → 병렬 Writer → 독립 Inspector → Output</span>
+    <div class="legend-inline">
+      <span class="lg"><span class="sw input"></span>Input</span>
+      <span class="lg"><span class="sw main"></span>Main Agent</span>
+      <span class="lg"><span class="sw subagent"></span>Sub-Agent</span>
+      <span class="lg"><span class="sw script"></span>Script</span>
+      <span class="lg"><span class="sw output"></span>Output</span>
+    </div>
+  </div>
+
+  <div class="harness-canvas" id="canvas">
+
+    <!-- Writer 그룹 컨테이너 (3개 병렬 Writer 감싸기, z-index 0) -->
+    <div class="writer-group">
+      <span class="group-label">Parallel Writers · W = 1 ~ 3</span>
+    </div>
+
+    <!-- SVG 커넥터 (Langflow 스타일 중립 회색 단일 톤) -->
+    <svg class="connectors" viewBox="0 0 1520 460" preserveAspectRatio="none">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#5e6c84"/>
+        </marker>
+        <marker id="arrow-repair" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+        </marker>
+      </defs>
+
+      <!-- Input 3 → Main Agent (fan-in, Main center y=210) -->
+      <path d="M 170,54  C 200,54  215,210 233,210"  stroke="#5e6c84" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+      <path d="M 170,210 L 233,210"                  stroke="#5e6c84" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+      <path d="M 170,354 C 200,354 215,210 233,210"  stroke="#5e6c84" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+
+      <!-- Main Agent → Writer Group (1개 통합, 그룹 좌측 중앙) -->
+      <path d="M 595,210 L 663,210" stroke="#5e6c84" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+      <!-- Writer 3 → merge-parts (fan-in 수렴: W1/W3 무화살표, W2만 화살표) -->
+      <path d="M 850,54  C 870,54  895,200 905,204"  stroke="#5e6c84" stroke-width="1.6" fill="none"/>
+      <path d="M 850,204 L 908,204"                  stroke="#5e6c84" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+      <path d="M 850,354 C 870,354 895,208 905,204"  stroke="#5e6c84" stroke-width="1.6" fill="none"/>
+
+      <!-- merge-parts → Inspector (벽 통과) -->
+      <path d="M 1080,204 L 1128,204" stroke="#5e6c84" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+
+      <!-- Inspector → Output -->
+      <path d="M 1300,204 L 1348,204" stroke="#5e6c84" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+
+      <!-- ① 재작업 루프 — Inspector → Main Agent (FAIL 반환, Main center x=415) -->
+      <path d="M 1215,258 L 1215,430 L 415,430 L 415,272"
+            stroke="#c0392b" stroke-width="1.6" stroke-dasharray="6 4" fill="none"
+            stroke-linejoin="round" marker-end="url(#arrow-repair)"/>
+
+      <!-- ② 재작업 루프 — Main Agent → Writer Group 좌측 테두리에 수평 충돌 -->
+      <path d="M 415,148 L 415,60 L 663,60"
+            stroke="#c0392b" stroke-width="1.6" stroke-dasharray="6 4" fill="none"
+            stroke-linejoin="round" marker-end="url(#arrow-repair)"/>
+    </svg>
+
+    <!-- 노드 1: 사용자 요청 (Input, col A row 2 — 중앙, Main center y=210 정렬) -->
+    <div class="node t-input" style="left:0px; top:156px;">
+      <div class="node-bar"></div>
+      <div class="node-inner">
+        <div class="node-type">INPUT · USER</div>
+        <div class="node-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <div class="node-title">사용자 요청</div>
+        <div class="node-metaphor">"정책서 작성해줘"<br>— 팀원의 한 문장</div>
+        <div class="node-badges"><span class="bg">Prompt</span></div>
+      </div>
+      <span class="port out"></span>
+    </div>
+
+    <!-- 노드 2: 요구사항 목록 정의서 (Input, col A row 1) -->
+    <div class="node t-input" style="left:0px; top:0px;">
+      <div class="node-bar"></div>
+      <div class="node-inner">
+        <div class="node-type">INPUT · DATA</div>
+        <div class="node-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+        </div>
+        <div class="node-title">요구사항 목록 정의서</div>
+        <div class="node-metaphor">CSV 형식<br>data/ 디렉토리</div>
+        <div class="node-badges"><span class="bg hot">CSV</span><span class="bg">원본</span></div>
+      </div>
+      <span class="port out"></span>
+    </div>
+
+    <!-- 노드 3: AS-IS 자료 (Input, col A row 3) -->
+    <div class="node t-input" style="left:0px; top:300px;">
+      <div class="node-bar"></div>
+      <div class="node-inner">
+        <div class="node-type">INPUT · REFERENCE</div>
+        <div class="node-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        </div>
+        <div class="node-title">AS-IS 자료</div>
+        <div class="node-metaphor">as-is 정책서<br>정책서 예시 파일</div>
+        <div class="node-badges"><span class="bg hot">HTML</span><span class="bg">참조</span></div>
+      </div>
+      <span class="port out"></span>
+    </div>
+
+    <!-- 노드 4: Main Agent (확장형 — 내부 파이프라인 STEP 2/3/4-1 흡수) -->
+    <div class="node t-main expanded" style="left:235px; top:150px;">
+      <div class="node-bar"></div>
+      <div class="node-inner">
+        <div class="main-left">
+          <div class="node-type">MAIN AGENT</div>
+          <div class="node-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 5 5.6.8-4 3.9.9 5.6L12 14.6 7.1 17.3l.9-5.6-4-3.9L9.6 7z"/></svg>
+          </div>
+          <div class="node-title">Main Agent</div>
+          <div class="node-metaphor">전체 지휘자<br>팀장 1명</div>
+          <div class="node-badges"><span class="bg hot">Opus</span><span class="bg">Orchestrator</span></div>
+        </div>
+        <div class="main-right">
+          <div class="pipeline-title">내부 순차 파이프라인</div>
+          <div class="step-row"><span class="step-no">1</span><span class="step-name">policy-csv-reader</span></div>
+          <div class="step-sep">↓</div>
+          <div class="step-row"><span class="step-no">2</span><span class="step-name">template-mapper</span></div>
+          <div class="step-sep">↓</div>
+          <div class="step-row"><span class="step-no">3</span><span class="step-name">Skeleton 치환</span></div>
+        </div>
+      </div>
+      <span class="port in"></span>
+      <span class="port out"></span>
+    </div>
+
+    <!-- 노드 8: Writer W1 (Sub-Agent, col D row 1) -->
+    <div class="node t-sub" style="left:680px; top:0px;">
+      <div class="node-bar"></div>
+      <div class="node-inner">
+        <div class="node-type">SUB-AGENT · W1</div>
+        <div class="node-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        </div>
+        <div class="node-title">Writer · W1</div>
+        <div class="node-metaphor">초안 작성 비서 ①<br>Part A 담당</div>
+        <div class="node-badges"><span class="bg hot">Sonnet</span><span class="bg cool">독립 세션</span></div>
+      </div>
+      <span class="port in"></span>
+      <span class="port out"></span>
+    </div>
+
+    <!-- 노드 9: Writer W2 (Sub-Agent, col D row 2) -->
+    <div class="node t-sub" style="left:680px; top:150px;">
+      <div class="node-bar"></div>
+      <div class="node-inner">
+        <div class="node-type">SUB-AGENT · W2</div>
+        <div class="node-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        </div>
+        <div class="node-title">Writer · W2</div>
+        <div class="node-metaphor">초안 작성 비서 ②<br>Part B 담당</div>
+        <div class="node-badges"><span class="bg hot">Sonnet</span><span class="bg cool">독립 세션</span></div>
+      </div>
+      <span class="port in"></span>
+      <span class="port out"></span>
+    </div>
+
+    <!-- 노드 10: Writer W3 (Sub-Agent, col D row 3) -->
+    <div class="node t-sub" style="left:680px; top:300px;">
+      <div class="node-bar"></div>
+      <div class="node-inner">
+        <div class="node-type">SUB-AGENT · W3</div>
+        <div class="node-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        </div>
+        <div class="node-title">Writer · W3</div>
+        <div class="node-metaphor">초안 작성 비서 ③<br>Part C 담당</div>
+        <div class="node-badges"><span class="bg hot">Sonnet</span><span class="bg cool">독립 세션</span></div>
+      </div>
+      <span class="port in"></span>
+      <span class="port out"></span>
+    </div>
+
+    <!-- 노드 11: merge-parts.py (Script, col E row 2) -->
+    <div class="node t-script" style="left:910px; top:150px;">
+      <div class="node-bar"></div>
+      <div class="node-inner">
+        <div class="node-type">SCRIPT · v1.4</div>
+        <div class="node-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v5a4 4 0 0 0 4 4 4 4 0 0 1 4 4v5"/><path d="M16 3v5a4 4 0 0 1-4 4 4 4 0 0 0-4 4v5"/></svg>
+        </div>
+        <div class="node-title">merge-parts.py</div>
+        <div class="node-metaphor">3명의 결과 병합<br>work-dir 격리</div>
+        <div class="node-badges"><span class="bg">Python</span><span class="bg">fan-in</span></div>
+      </div>
+      <span class="port in"></span>
+      <span class="port out"></span>
+    </div>
+
+    <!-- 노드 12: Inspector (Sub-Agent, col F row 2) -->
+    <div class="node t-sub inspector" style="left:1130px; top:150px;">
+      <div class="node-bar"></div>
+      <div class="node-inner">
+        <div class="node-type">SUB-AGENT · INSPECTOR</div>
+        <div class="node-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        </div>
+        <div class="node-title">Inspector</div>
+        <div class="node-metaphor">백지 상태 검사관<br>C1~C8 독립 검증</div>
+        <div class="node-badges"><span class="bg hot">Sonnet</span><span class="bg cool">독립 세션</span></div>
+      </div>
+      <span class="port in"></span>
+      <span class="port out"></span>
+    </div>
+
+    <!-- 노드 14: outputs/ HTML (Output, col G row 2) -->
+    <div class="node t-output" style="left:1350px; top:150px;">
+      <div class="node-bar"></div>
+      <div class="node-inner">
+        <div class="node-type">OUTPUT · FINAL</div>
+        <div class="node-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+        </div>
+        <div class="node-title">정책서 HTML</div>
+        <div class="node-metaphor">outputs/ 디렉토리<br>표준 초안 완성</div>
+        <div class="node-badges"><span class="bg">HTML</span><span class="bg cool">ALL_PASS</span></div>
+      </div>
+      <span class="port in"></span>
+    </div>
+
+    <!-- 독립 세션 벽 -->
+    <div class="session-wall" aria-label="독립 세션 경계">
+      <div class="wall-line"></div>
+      <div class="lock-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </div>
+      <div class="wall-label">
+        독립 세션 경계
+        <span class="sub">Inspector는 Writer의 기억을 볼 수 없음</span>
+      </div>
+    </div>
+
+    <!-- 재작업 루프 어노테이션 -->
+    <div class="repair-annot r1"><span class="num">1</span>FAIL 반환 → Main Agent</div>
+    <div class="repair-annot r2"><span class="num">2</span>Main이 Writer를 Repair 호출</div>
+    <div class="repair-count">재호출 최대 2회</div>
+  </div>
+</section>
+
+<!-- ============ ③ 하단: 5대 설계결정 + Before/After ============ -->
+<section class="bottom-section">
+
+  <div class="decisions-block">
+    <div class="decisions-head">
+      <span class="sec-num">02 · DESIGN DECISIONS</span>
+      <h2>Harness 엔지니어링 5대 설계 결정</h2>
+      <span class="sub">v1.0 → v2.1 · 8차례 반복 개선</span>
+    </div>
+    <div class="decisions-grid">
+
+      <div class="decision-card d1">
+        <span class="ver-pill">v1.0</span>
+        <h3>Inspector 독립 세션</h3>
+        <div class="row"><span class="rk">문제</span>자기 글 검토 시 편향</div>
+        <div class="row"><span class="rk">해법</span>Writer 기억을 모르는<br>백지 검사관</div>
+        <div class="metric">C1~C8 자동 8개 · 재작업 ≤2회</div>
+      </div>
+
+      <div class="decision-card d2">
+        <span class="ver-pill">v1.4</span>
+        <h3>Work-dir 세션 격리</h3>
+        <div class="row"><span class="rk">문제</span>병렬 Writer 파일 충돌</div>
+        <div class="row"><span class="rk">해법</span>세션별 전용 작업창<br>+ 타임스탬프</div>
+        <div class="metric">동일 일자 충돌 0건 (v2.0+)</div>
+      </div>
+
+      <div class="decision-card d3">
+        <span class="ver-pill">v1.6</span>
+        <h3>Skeleton 변수 치환</h3>
+        <div class="row"><span class="rk">문제</span>Writer별 개요 구조 drift</div>
+        <div class="row"><span class="rk">해법</span>틀을 Main이 먼저 고정<br>Writer는 본문만</div>
+        <div class="metric">C8 검증 후 drift 0건</div>
+      </div>
+
+      <div class="decision-card d4">
+        <span class="ver-pill">v1.9</span>
+        <h3>병렬 상한 W=3</h3>
+        <div class="row"><span class="rk">문제</span>W=5 시 rate limit 3/5 실패</div>
+        <div class="row"><span class="rk">해법</span>H4 수 기반 W 분기<br>81+는 수동 분할</div>
+        <div class="metric">burst ~180k/분 안전 구간</div>
+      </div>
+
+      <div class="decision-card d5">
+        <span class="ver-pill">v2.1</span>
+        <h3>Edit 중복 제거</h3>
+        <div class="row"><span class="rk">문제</span>매 Edit마다 파일 재Read</div>
+        <div class="row"><span class="rk">해법</span>직전 쓴 내용 기준<br>self-verify 1회 통합</div>
+        <div class="metric">Writer당 ~30% 토큰 절감</div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="ba-block">
+    <div class="ba-head">
+      <span class="sec-num">03 · IMPACT</span>
+      <h2>수작업 ↔ Harness</h2>
+    </div>
+    <div class="ba-card">
+      <div class="ba-title before">Before · 수작업</div>
+      <div></div>
+      <div class="ba-title after">After · Harness</div>
+
+      <div class="ba-cell before"><span class="v">작성 시간</span>팀원 1명, 장시간 소요</div>
+      <div class="ba-arrow">→</div>
+      <div class="ba-cell after"><span class="v">작성 시간</span>자동 파이프라인</div>
+
+      <div class="ba-cell before"><span class="v">품질</span>작성자마다 톤 편차</div>
+      <div class="ba-arrow">→</div>
+      <div class="ba-cell after"><span class="v">품질</span>Skeleton+규칙 표준 톤</div>
+
+      <div class="ba-cell before"><span class="v">검증</span>휴먼 0건</div>
+      <div class="ba-arrow">→</div>
+      <div class="ba-cell after"><span class="v">검증</span>자동 8개 (C1~C8)</div>
+
+      <div class="ba-cell before"><span class="v">동시 작성</span>1건</div>
+      <div class="ba-arrow">→</div>
+      <div class="ba-cell after"><span class="v">동시 작성</span>3건 (W≤3)</div>
+    </div>
+    <div class="ba-foot">
+      <span class="fl">진화</span>
+      <span class="ver-chip hi">v1.0</span>
+      <span class="ver-chip">v1.3</span>
+      <span class="ver-chip">v1.4</span>
+      <span class="ver-chip">v1.6</span>
+      <span class="ver-chip">v1.7</span>
+      <span class="ver-chip">v1.8</span>
+      <span class="ver-chip">v1.9</span>
+      <span class="ver-chip">v2.0</span>
+      <span class="ver-chip hi">v2.1</span>
+    </div>
+  </div>
+
+</section>
+
+</div><!-- /report-sheet -->
+
+</body>
+</html>
